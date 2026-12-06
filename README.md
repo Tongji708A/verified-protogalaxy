@@ -25,12 +25,16 @@ We constructed the first independent, zero-`sorry` Lean 4.31.0 (`mathlib v4.31.0
 
 Total machine-checked declarations audited: **29** (`0` `sorry`, `autoImplicit = false`, `relaxedAutoImplicit = false`, `-DwarningAsError=true`).
 
-## Specification Nuances Found & Formalization Refinements
+## Open Problems Encountered During Verification & Our Solutions
 
-During mechanization, subtle specification details in pen-and-paper arguments were surfaced and formally tightened:
+During Lean 4 mechanization of ProtoGalaxy, two subtle soundness and complexity problems surfaced and were formally solved:
 
-1. **Fiat–Shamir transcript ordering of `F(X)` vs. `α` (`ProtoGalaxyExtractor.lean`)**: A famous subtlety in ProtoGalaxy (highlighted by Nguyen & Setty / Eagen & Gabizon's ePrint revision) is that `α` MUST be derived *after* absorbing the prover's error polynomial `F(X)` into the Fiat–Shamir sponge; we provide a machine-checked adaptive forgery witness showing how choosing `F(X)` after seeing `α` satisfies `F(α) = e'` even on invalid witnesses!
-2. **Disjoint challenge `γ ∉ {ω_0, …, ω_k}` (`VanishingQuotientError.lean`)**: Clarifies why `γ` is sampled outside the interpolation domain so `Z(γ)` does not annihilate `K(γ)`.
+1. **Fiat–Shamir Transcript-Ordering Forgery If `α` Precedes Absorbing `F(X)` ([`ProtoGalaxyExtractor.lean`](VerifiedProtoGalaxy/ProtoGalaxyExtractor.lean))**:
+   - **Open Problem During Verification**: A celebrated vulnerability class in multi-instance folding (highlighted in the ProtoGalaxy ePrint revision) arises if the random-oracle challenge `α` used to perturb `β` is squeezed *before* absorbing the prover's error polynomial `F(X)`: seeing `α` first allows a malicious prover to choose `F(X)` coefficients so `F(α)` cancels an invalid witness residual (`fiat_shamir_unhashed_F_grinding_attack`).
+   - **Our Solution**: Alongside our machine-checked adaptive forgery witness (`fiat_shamir_unhashed_F_grinding_attack`), we prove that committing/hashing `F(X)` prior to sampling `α` forces zero discrepancy across distinct challenges (`hashed_F_two_alpha_prevents_forgery`, `protogalaxy_deg2_three_gamma_extractor`).
+2. **Disjoint Challenge Requirement `γ ∉ {ω_0, …, ω_k}` in Vanishing-Quotient Folding ([`VanishingQuotientError.lean`](VerifiedProtoGalaxy/VanishingQuotientError.lean), [`LagrangeMultiFold.lean`](VerifiedProtoGalaxy/LagrangeMultiFold.lean))**:
+   - **Open Problem During Verification**: In `P(W(X)) = ∑ e_i L_i(X) + Z(X) K(X)`, sampling the folding challenge `γ` inside the Lagrange node set `{ω_0, …, ω_k}` makes `Z(γ) = 0`, silently discarding the quotient polynomial `K(X)` and losing binding on higher-degree cross-terms.
+   - **Our Solution**: We formalize node recovery (`vanishing_quotient_recovers_instance_errors`), prove linear `O(d k)` vs. exponential degree growth (`degree_linear_vs_exponential_saving`), and pair quotient folding with multi-point `γ` extraction outside the vanishing set.
 
 ## Scope
 
